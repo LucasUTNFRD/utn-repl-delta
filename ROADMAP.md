@@ -1,0 +1,122 @@
+# REPL-Delta roadmap
+
+Build the [Rust LTI 1.3 tool](ARCHITECTURE.md) with PostgreSQL and established cryptographic libraries. By PR07 a learner can open a full-page workspace from Moodle, edit Python, run visible tests and hand in twice. Each attempt has a durable receipt. Moodle receives the first score and each improvement.
+
+PR10 tests all six languages in the supervised UTN Delta pilot. PR11 through PR13 refine the IDE, add the optional PHP course block and verify [distribution to universities](doc/university-release.md).
+
+## Landing order and dependencies
+
+These identifiers describe planned changes. Start PR01 and PR02 independently from the main branch. Each later change starts after its listed prerequisites land. PR03 and PR04 can proceed in parallel, as can PR07 and PR09, then PR11 and PR12.
+
+| ID | Requires | Outcome | Planned paths |
+| --- | --- | --- | --- |
+| PR01 | Main | Launch the Rust LTI 1.3 tool from Moodle | `Cargo.toml`, `Cargo.lock`, `src/lib.rs`, `src/bin/`, `src/lti/`, `db/`, `tests/e2e/`, `bench/interop/`, `doc/end-to-end.md` |
+| PR02 | Main | Check the concurrency protocol | `spec/`, `ci/tlc`, `doc/concurrency.md` |
+| PR03 | PR02 | Run an isolated Python case offline | `flake.nix`, `flake.lock`, `nix/`, `fixtures/python/` |
+| PR04 | PR01 | Launch an exercise and recover edits | `src/bin/repldelta-web.rs`, `src/lti/`, `src/exercises/`, `web/`, `db/` |
+| PR05 | PR02, PR04 | Issue a durable receipt per hand-in | `src/attempts/`, `db/`, `web/`, `bench/admission/` |
+| PR06 | PR03, PR05 | Run previews and grade every attempt | `src/bin/repldelta-runner.rs`, `src/jobs/`, `src/runner/`, `db/`, `web/` |
+| PR07 | PR06 | Publish each improvement to Moodle | `src/bin/repldelta-grades.rs`, `src/grades/`, `src/lti/`, `db/`, `web/`, `tests/e2e/` |
+| PR08 | PR07 | Enforce exam access in Windows and macOS SEB | `src/exam/`, `web/exam/`, `deploy/`, `tests/e2e/`, `doc/moodle-seb.md` |
+| PR09 | PR06 | Validate the other five language profiles | `nix/`, `flake.lock`, `src/runner/profiles/`, `fixtures/`, `web/languages/` |
+| PR10 | PR08, PR09 | Rehearse the pilot and publish evidence | `bench/`, `deploy/`, `doc/results/`, `catedra/`, `LICENSE` |
+| PR11 | PR10 | Deliver the browser IDE and visible feedback | `web/editor/`, `web/languages/`, `tests/e2e/ide/` |
+| PR12 | PR10 | Package the optional Moodle course block | `moodle/blocks/repldelta/`, `tests/e2e/moodle/` |
+| PR13 | PR11, PR12 | Verify installation at a second site | `deploy/`, `moodle/`, `tests/e2e/`, `doc/university-release.md`, `doc/results/` |
+
+Each change includes its tests and evidence. Update this checklist and the changelog only for verified work. Before each performance comparison, measure the current main branch first under the [same conditions](doc/evaluation.md). For a new capability, use the named control. All thresholds are provisional.
+
+Review student, instructor and administrator interactions with the project owner before merging PR04 through PR09 and PR11 through PR13. Use synthetic accounts until the campus, recovery and isolation checks pass.
+
+## PR01. Implement the Rust LTI 1.3 adapter
+
+- [ ] Start from main. Create a Cargo package for the [project-owned LTI adapter](doc/stack.md) and web entry point. Implement manual registration, OpenID Connect login, resource link validation, OAuth client credentials and Assignment and Grade Services (AGS) score and result requests. Delegate token verification and signing to maintained libraries.
+- [ ] Test key rotation and reject invalid signatures, changed targets, replayed state or nonce, unknown deployments and unauthorized grade operations.
+- [ ] Set up the [Linux end-to-end environment](doc/end-to-end.md) with Moodle, PostgreSQL, HTTPS and Playwright. Without a custom plugin, launch a test activity in the same tab. Verify a top-level tool page and no extra login. Close the browser and send synthetic scores of 40 then 95 to one grade column. Verify the grade as the instructor.
+- [ ] Schedule an early check of the empty launch page on physical Windows and macOS SEB clients. Record pending platforms separately. PR08 requires both native results.
+- [ ] Compare the launch and a durable sample write with a plain handler. Flag combined web and sender memory over 256 MiB or p95 write acknowledgment over 1 second at 150 clients.
+
+## PR02. Check the protocol in TLA+
+
+- [ ] Start from main. Model the [receipt, execution and publication protocols](doc/concurrency.md) in the PR02 paths. Require TLC in CI before implementing the runner or hand-in path.
+- [ ] Check the invariants, progress assumptions and deadlocks. Remove the cleanup, generation and best-score guards separately. Require a counterexample for each mutation.
+- [ ] Run TLC on one-slot and two-slot configurations. Archive successful output and failing traces. Replay a lost receipt, a delayed worker and out-of-order grades by hand against the transition table.
+- [ ] Time the small CI configuration against its first bounded run. Flag over 5 minutes or 2 GiB peak memory. Split configurations if needed and retain every safety property.
+
+## PR03. Isolate Python
+
+- [ ] After PR02, package CPython and a fixed runner profile in the PR03 paths. Prepare the [sandbox](doc/execution.md) on a restricted Linux host. Test the profile directly with fixtures so this change can run independently of PR01.
+- [ ] Unit tests reject unapproved commands, mutable profiles and missing limits. Distinguish student errors from infrastructure failures.
+- [ ] Run a correct program, a timeout and an output flood offline. Verify the scratch directory and process tree are empty afterward. A missing sandbox must stop execution.
+- [ ] Compare an empty sandbox with a trivial Python case. Flag warm p95 over 3 seconds or any host out-of-memory kill. Record cold startup and peak memory.
+
+## PR04. Open and edit an exercise
+
+- [ ] After PR01, connect the Rust adapter to exercise publication and versioned drafts in the PR04 paths. An instructor binds a manually validated fixture to one Moodle resource link. A learner opens the same activity and sees the problem beside the editor. PR06 adds automated validation.
+- [ ] Unit tests reject unbound activities, unauthorized edits, cross-user draft reads and stale saves.
+- [ ] As an instructor publish an exercise. As a learner open it from Moodle, edit, reload and recover the draft. Verify keyboard use and the plain text fallback. Verify no hidden case reaches the browser.
+- [ ] Compare CodeMirror with the plain text area on both client classes. Fail above 3 seconds p95 to edit, 100 ms p95 key to paint or 250 KiB initial compressed editor code.
+
+## PR05. Accept and recover every hand-in
+
+- [ ] After PR02 and PR04, implement the admission transaction and receipt history in the PR05 paths. Hand in the current buffer independently of draft saving.
+- [ ] Test exact opening and closing times, an altered client clock, matching retries, conflicting request IDs and two deliberate submissions of identical source.
+- [ ] Stop all workers. Submit twice, lose a response, restart PostgreSQL and recover both receipts after closing. Match stored bytes and one grading job per attempt. Refuse a new late hand-in.
+- [ ] Compare the PR01 sample write with the deadline workload. Fail above 1 second p95 or 3 seconds p99 for receipts, or on any missing or duplicate attempt.
+
+## PR06. Schedule visible runs and hidden grading
+
+- [ ] After PR03 and PR05, connect the PR06 queue and supervisor to the editor. Bound visible work, reserve admission capacity and retain every hidden result. Before opening an exercise, run the reference and known wrong solutions against its frozen cases.
+- [ ] Replay PR02 traces for slot reuse, stale completions and worker crashes. Verify that previews cannot create grades.
+- [ ] Run a visible example, then submit a program that fails a hidden case. Kill a worker mid-run. Recover one result, no leaked case data and no overlapping execution.
+- [ ] Compare stopped, single-slot and higher-concurrency runners. Fail above 3 seconds warm Python preview p95 outside bursts or 1 second receipt p95 during bursts. Fail on any lost eligible attempt.
+
+## PR07. Update the best grade
+
+- [ ] After PR06, commit the best score and ordered delivery events with each result in the PR07 paths. Send grades independently of the browser session.
+- [ ] Test an initial zero, ties, lower scores, two concurrent improvements, duplicate callbacks and an ambiguous send. Require a strict increase after the first score.
+- [ ] Automate the [Linux practice workflow](doc/end-to-end.md) through Moodle. Complete attempts in score order 40, 95, 95, 0. Observe four receipts and only 40 then 95 in Moodle while open. Drop a response and reconcile. Close without improvement and confirm no extra score. In a separate run, finish a better attempt after close and confirm the grade changes.
+- [ ] Compare a single send with a burst of improvements. Fail above 10 seconds p95 for healthy Moodle acknowledgment, any lost improvement or a grade regression.
+
+## PR08. Enforce the exam gate
+
+- [ ] After PR07, apply the [SEB policy](doc/moodle-seb.md) in the PR08 paths. Keep only authentication and the empty launch page public to browsers.
+- [ ] Test every protected route with each key missing, with another session's page hashes and via practice URLs. Verify the server window survives client clock changes. Hand in after launch ticket expiry. Relaunch after session expiry and recover the saved draft.
+- [ ] Run the [native client scenario](doc/end-to-end.md) through the proxy on a physical Windows PC with the latest stable Windows SEB. Verify the empty launch page, both page hashes, visible tests, receipts, grade updates and deadline. Reject an unapproved configuration.
+- [ ] Repeat on a physical Mac with the latest stable macOS SEB. Verify page-bound hashes through the JavaScript API. On both platforms, an ordinary browser must receive no protected exam content or actions.
+- [ ] Compare practice and exam mode on each client. Fail above 3 seconds p95 to edit or 1 second p95 to receive a receipt. Record the tested builds and settings.
+
+## PR09. Validate all language profiles
+
+- [ ] After PR06, add C, C++, Haskell, Prolog and Lean 4 in the PR09 paths. Record the exercise contract for each.
+- [ ] Test compiler, interpreter, comparator and limit verdicts with known fixtures for each profile.
+- [ ] Replay the six profiles offline on two hosts. Require matching verdicts and scores. Check the correct language is shown on every receipt.
+- [ ] Compare one slot with increasing concurrency per language. Fail on any host memory kill, differing verdict or receipt p95 above 1 second. Publish per-language memory and drain times.
+
+## PR10. Rehearse at UTN Delta and document the result
+
+- [ ] After PR08 and PR09, prepare a reproducible installation, backup and recovery procedure in the PR10 paths. Confirm licensing and the university's data rules before publishing.
+- [ ] Test the evidence checker against a missing receipt, duplicate job and wrong winning grade. Each defect must fail the check.
+- [ ] Restore on a clean host. Rehearse the full path in an authorized FRD test course on both SEB clients. Verify gradebook values and a lost-reply recovery. Record remaining deployment risks in Spanish for the course.
+- [ ] Run the [50, 100 and 150 learner matrix](doc/evaluation.md) on controlled infrastructure. Compare idle and loaded results. Fail a cohort for any incorrect grade, lost attempt or breached budget. Report the largest verified class and its hardware.
+
+## PR11. Deliver a modern browser IDE
+
+- [ ] After PR10, extend the pilot editor in the PR11 paths. Pair the statement and CodeMirror workspace with a [CodeRunner-style visible test table](doc/university-release.md). Keep **Run visible tests** and **Hand in** separate.
+- [ ] Test language switching, saved drafts, stale results after edits, source diagnostics, keyboard navigation and the plain text fallback. Hidden case details must never reach the browser.
+- [ ] On Linux and both native SEB clients, fix a failing example using expected and actual output. Hand in, edit again while grading and reopen the receipt. Confirm the stored source matches the submitted revision.
+- [ ] Compare with the pilot editor on the low-end and 2019 clients. Fail above 3 seconds p95 to edit, 100 ms p95 key to paint or 250 KiB of initial compressed editor JavaScript.
+
+## PR12. Package the Moodle course block
+
+- [ ] After PR10, build the optional PHP plugin `block_repldelta` in the PR12 paths. List available exercises in course order. Link to Moodle's External tool activities. Keep all grading and process management outside PHP.
+- [ ] Test permissions, hidden and restricted activities, unrelated tools and course copies. A learner must see only accessible exercises from the current course.
+- [ ] Install the ZIP on test Moodle. Launch via both the activity and the block. Confirm the same draft, attempts and grade column. Upgrade and remove the block. Verify the original activity and grades remain usable.
+- [ ] Compare the same course with and without the block. Flag over 100 ms additional p95 page time or any outbound grader request during course rendering.
+
+## PR13. Verify distribution to other universities
+
+- [ ] After PR11 and PR12, package the [self-hosted release](doc/university-release.md) with three Rust executables, service definitions, editor assets, migrations, toolchain manifests, source and a separate optional PHP ZIP. Include a compatibility matrix, bilingual plugin strings and installation, upgrade and recovery guides. Describe optional paid deployment and support separately.
+- [ ] Check the packages for missing dependencies, licenses, secrets and UTN-specific configuration. Verify a new administrator can configure a separate registration without editing source.
+- [ ] Rehearse installation on a clean second site with synthetic accounts. Run the Linux suite with and without the block. Repeat both entry points in Windows and macOS SEB. Confirm one grade column per activity and no data shared with the pilot.
+- [ ] Compare the packaged release with the pilot at the same tested cohort and hardware limits. Fail above 1 second p95 receipt time, 3 seconds p95 to edit or any lost attempt or grade regression.
