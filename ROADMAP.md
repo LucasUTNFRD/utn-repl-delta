@@ -38,7 +38,7 @@ Start from main. Use maintained libraries for token verification and signing. Co
 - [x] Implement [OAuth client credentials and Assignment and Grade Services (AGS) score and result requests](doc/ags.md). Verify the sender against a synthetic HTTPS platform.
 - [x] Test [manual key rotation](crates/repldelta-web/tests/key_rotation.rs) and reject invalid signatures, changed targets, replayed state or nonce, unknown deployments and [unauthorized grade operations](crates/repldelta-web/tests/ags.rs).
 - [ ] Set up the [Linux end-to-end environment](doc/end-to-end.md) with Moodle, PostgreSQL, HTTPS and Playwright. Without a custom plugin, launch a test activity in the same tab. Verify a top-level tool page and no extra login. Close the browser and send synthetic scores of 40 then 95 to one grade column. Verify the grade as the instructor.
-- [ ] Schedule an early check of the empty launch page on physical Windows and macOS SEB clients. Record pending platforms separately. PR08 requires both native results.
+- [x] Add the early checks to the [native test schedule](doc/end-to-end.md#pr01-native-check-schedule). The provisional Windows and macOS slots each await device access. PR08 requires both native results.
 - [ ] Compare the launch and a durable sample write with a plain handler. Flag combined web and sender memory over 256 MiB or p95 write acknowledgment over 1 second at 150 clients.
 
 ## PR02. Check the protocol in TLA+
