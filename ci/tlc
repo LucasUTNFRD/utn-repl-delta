@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+import hashlib
+import os
+from pathlib import Path
+import resource
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+
+REPO = Path(__file__).resolve().parent.parent
+TLC_VERSION = "v1.8.0"
+TLC_SHA256 = "b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7"
+TIME_LIMIT_SECONDS = 300
+RSS_LIMIT_KIB = 2 * 1024 * 1024
+
+CHECKS = (
+    ("Grader", "Receipt"),
+    ("Grader", "ReceiptProgress"),
+    ("Execution", "Execution1"),
+    ("Execution", "Execution2"),
+    ("Execution", "ExecutionProgress1"),
+    ("Execution", "ExecutionProgress2"),
+    ("Publication", "Publication"),
+    ("Publication", "PublicationProgress"),
+)
+
+MUTATIONS = (
+    ("deadline", "Grader", "Receipt", "now < Close", "now <= Close", "WindowSafety"),
+    ("cleanup", "Execution", "Execution1", r"\* CLEANUP_GUARD", None, "ExecutionSafety"),
+    ("generation", "Execution", "Execution1", r"\* GENERATION_GUARD", None, "ResultSafety"),
+    ("best-score", "Publication", "Publication", r"\* BEST_SCORE_GUARD", None, "PublicationSafety"),
+)
+
+
+def prepare_jar(jar):
+    supplied_jar = os.environ.get("TLA2TOOLS_JAR")
+    if supplied_jar:
+        shutil.copyfile(supplied_jar, jar)
+    else:
+        subprocess.run(
+            ["curl", "--fail", "--silent", "--show-error", "--location", "--retry", "2",
+             "--connect-timeout", "15", "--max-time", "60", "--output", str(jar),
+             f"https://github.com/tlaplus/tlaplus/releases/download/{TLC_VERSION}/tla2tools.jar"],
+            check=True,
+        )
+    checksum = hashlib.sha256(jar.read_bytes()).hexdigest()
+    if checksum != TLC_SHA256:
+        raise ValueError("tla2tools.jar failed SHA-256 verification.")
+
+
+def mutate(module, marker, replacement):
+    lines = module.read_text(encoding="utf-8").splitlines(keepends=True)
+    matches = [index for index, line in enumerate(lines)
+               if line.lstrip().startswith("/\\ ") and line.rstrip().endswith(marker)]
+    if len(matches) != 1:
+        raise ValueError(f"Expected exactly one guard ending in {marker!r} in {module.name}.")
+    index = matches[0]
+    if replacement is None:
+        del lines[index]
+    else:
+        before, _, after = lines[index].rpartition(marker)
+        lines[index] = before + replacement + after
+    module.write_text("".join(lines), encoding="utf-8")
+
+
+def run_check(report, scratch, deadline, name, module, config, marker=None, replacement=None,
+              invariant=None):
+    case = report / name
+    case.mkdir()
+    print(f"\nChecking {name}.", flush=True)
+    module_file = case / f"{module}.tla"
+    log_file = case / "tlc.log"
+    command = ["java", "-Xmx768m", "-XX:+UseParallelGC", "-cp", str(scratch / "tla2tools.jar"),
+               "tlc2.TLC", "-workers", "1", "-metadir", str(scratch / f"{name}-states"),
+               "-config", f"{config}.cfg", module_file.name]
+    (case / "command.txt").write_text(shlex.join(command) + "\n", encoding="utf-8")
+
+    start = time.monotonic()
+    try:
+        shutil.copyfile(REPO / "spec" / module_file.name, module_file)
+        shutil.copyfile(REPO / "spec" / f"{config}.cfg", case / f"{config}.cfg")
+        if marker is not None:
+            mutate(module_file, marker, replacement)
+        with log_file.open("w", encoding="utf-8") as log:
+            result = subprocess.run(command, cwd=case, stdout=log, stderr=subprocess.STDOUT,
+                                    timeout=max(0, deadline - time.monotonic()))
+        output = log_file.read_text(encoding="utf-8", errors="replace")
+        print(output, end="", flush=True)
+        if invariant is None:
+            expected_status = 0
+            expected_message = "Model checking completed. No error has been found."
+        else:
+            expected_status = 12
+            expected_message = f"Error: Invariant {invariant} is violated."
+        if result.returncode != expected_status or expected_message not in output.splitlines():
+            raise ValueError(f"Expected {expected_message!r} with exit status {expected_status}. "
+                             f"TLC exited with status {result.returncode}.")
+        verdict = "Passed."
+    except subprocess.TimeoutExpired:
+        verdict = f"Failed. TLC suite exceeded {TIME_LIMIT_SECONDS} seconds."
+    except (OSError, ValueError) as error:
+        verdict = f"Failed. {error}"
+
+    elapsed = time.monotonic() - start
+    summary = f"{name}: {verdict} {elapsed:.3f} seconds."
+    (case / "summary.txt").write_text(summary + "\n", encoding="utf-8")
+    print(summary, flush=True)
+    return summary, verdict == "Passed."
+
+
+def main():
+    report_root = Path(os.environ.get("TLC_REPORT_DIR", REPO / "target" / "tlc")).resolve()
+    report_root.mkdir(parents=True, exist_ok=True)
+    report = Path(tempfile.mkdtemp(prefix="run-", dir=report_root))
+    print(f"TLC evidence directory: {report}", flush=True)
+    (report / "tool.txt").write_text(f"TLA+ tools {TLC_VERSION}\nSHA-256 {TLC_SHA256}\n",
+                                     encoding="utf-8")
+
+    with tempfile.TemporaryDirectory(prefix="repldelta-tlc-") as temporary:
+        scratch = Path(temporary)
+        prepare_jar(scratch / "tla2tools.jar")
+        start = time.monotonic()
+        deadline = start + TIME_LIMIT_SECONDS
+        results = [run_check(report, scratch, deadline, config, module, config)
+                   for module, config in CHECKS]
+        results.extend(run_check(report, scratch, deadline, *mutation) for mutation in MUTATIONS)
+        elapsed = time.monotonic() - start
+        peak_rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+        if sys.platform == "darwin":
+            peak_rss //= 1024
+
+    measurements = [f"Suite wall time: {elapsed:.3f} / {TIME_LIMIT_SECONDS} seconds.",
+                    f"Peak child RSS: {peak_rss} / {RSS_LIMIT_KIB} KiB."]
+    within_budget = elapsed <= TIME_LIMIT_SECONDS and peak_rss <= RSS_LIMIT_KIB
+    if not within_budget:
+        measurements.append("TLC suite exceeded the time or memory budget.")
+    summary = "\n".join([case_summary for case_summary, _ in results] + measurements) + "\n"
+    (report / "summary.txt").write_text(summary, encoding="utf-8")
+    print("\n" + summary, end="")
+    return 0 if within_budget and all(passed for _, passed in results) else 1
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        sys.exit(f"TLC setup failed. {error}")
