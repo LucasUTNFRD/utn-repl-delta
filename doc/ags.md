@@ -47,8 +47,10 @@ With `--read-results`, the sender checks that the learner's reported result equa
 
 The [HTTPS tests](../crates/repldelta-web/tests/ags.rs) verify the tool's assertion signature, audience, lifetime and unique ID. The synthetic platform receives 40 then 95 and returns 19 out of 20. The sender accepts that result as 95%. Separate [database tests](../crates/repldelta-web/src/tests.rs) check that the sender cannot select an expired, mismatched or ambiguous grant. The [rotation test](../crates/repldelta-web/tests/key_rotation.rs) checks a manual registration before, during and after an overlap between two platform signing keys.
 
-## Evidence still needed
+## Moodle interoperability
 
-The [Linux interoperability check](end-to-end.md) needs a disposable Moodle course and a synthetic learner. Close the browser after launch, post 40 then 95 for the same column and verify 95 as the instructor. Repeat without read permission and verify that score submission still works. Synthetic HTTP exchanges alone cannot establish Moodle acceptance or browser-independent delivery in the deployed application.
+The [Linux interoperability check](../tests/e2e/) uses stock Moodle and two synthetic learners. It closes the learner browser before sending 40 and 95 to the same column for each learner. The instructor checks the final grade and the harness checks Moodle’s grade history.
+
+Moodle 4.5.8 grants result reads and scores together when grade synchronization is enabled. The harness narrows one verified grant in the disposable database to check that a score-only sender can still post. A separate request checks that Moodle denies result reads made with a score-only OAuth token. See the [PR01 results](results/pr01.md).
 
 PR01 covers individual service requests. Durable publication, ordering, recovery after an ambiguous response and enforcement of best-score policy belong to PR07. Do not expose the adapter as a browser endpoint that accepts arbitrary scores or destinations.

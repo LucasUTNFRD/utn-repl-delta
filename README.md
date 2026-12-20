@@ -2,7 +2,9 @@
 
 REPL-Delta is a university project to build an open-source, self-hosted programming grader for Moodle. Students open an LTI 1.3 activity, write code, run visible tests and hand in without Git. Supervised labs use Safe Exam Browser.
 
-The prototype checks a signed LTI launch and opens one PostgreSQL-backed session even when two web processes receive the same callback. During that one-hour session, the [synthetic grade sender](doc/ags.md) can post 40 then 95 and check the learner's result after the browser closes. Live Moodle verification, exercise binding, execution and automatic grade publication remain [planned](ROADMAP.md). Use synthetic data only.
+The Rust prototype accepts a signed LTI 1.3 launch from Moodle in the existing browser tab. It opens one PostgreSQL-backed session even if two web processes receive the same callback. The [synthetic grade sender](doc/ags.md) can use the stored grant within that hour to send 40 then 95 after the browser closes. The launch page displays only launch status and the availability of Safe Exam Browser page hashes.
+
+The [roadmap](ROADMAP.md) covers exercise binding, execution and automatic grade publication. Use synthetic data only.
 
 ## Check the prototype locally
 
@@ -13,6 +15,12 @@ Run `./ci/check` from the repository root for formatting, shared lints, offline 
 To verify the queries against a fresh schema, install SQLx CLI 0.8.6 with PostgreSQL support. With `DATABASE_URL` pointing to the disposable database, run `sqlx migrate run --source db/migrations` followed by `cargo sqlx prepare --check --workspace -- --all-targets --all-features`. See the [SQLx workflow](doc/runner.md#postgresql-across-the-workspace) for updating metadata.
 
 Run `./ci/tlc` on Linux with JDK 21, Python 3 and `curl` to check [receipts, execution and grade publication](doc/concurrency.md#run-the-bounded-checks). Four deliberate changes to the deadline, cleanup, generation and best-score guards must each produce a counterexample.
+
+## Verify PR01 on Linux
+
+Run [the Moodle test](tests/e2e/) with `python3 tests/e2e/run.py`. It creates a disposable course and checks launch navigation, browser-independent score delivery and the instructor’s gradebook. The [interop benchmark](bench/interop/) measures signed launches and durable sample writes against plain handlers.
+
+See the [PR01 results](doc/results/pr01.md) and [physical SEB schedule](doc/end-to-end.md#pr01-native-check-schedule). The Linux test runs in Chromium. Each native client needs a separate check before PR08.
 
 ## Inspect the login redirect
 

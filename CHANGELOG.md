@@ -9,6 +9,7 @@
 - [OAuth client credentials and AGS grade requests](doc/ags.md) for a single authorized learner and line item. Synthetic HTTPS tests exercise score delivery and result lookup. A separate test covers manual platform signing key rotation.
 - An empty launch page that reports Safe Exam Browser page hash availability locally, with separate provisional [Windows and macOS test slots](doc/end-to-end.md#pr01-native-check-schedule).
 - A [Linux benchmark](bench/interop/) for signed launches and committed sample writes, with [evidence at up to 150 concurrent clients](doc/results/pr01.md#launch-and-durable-write-benchmark).
+- A reproducible [Moodle and Playwright test](tests/e2e/) that verifies the same-tab launch and instructor-visible grade delivery after the learner browser closes.
 - Bounded TLA+ models for receipt recovery, one-slot and two-slot execution, and ordered grade publication. `./ci/tlc` checks safety, progress and deadlocks and requires four guard-specific counterexamples. The [local results](doc/results/pr02.md) include the receipt baseline.
 - Initial prototype plan and acceptance criteria for the UTN Delta pilot.
 - Research notes on the stack, Moodle, Safe Exam Browser, submission reliability, sandboxing and capacity testing.
