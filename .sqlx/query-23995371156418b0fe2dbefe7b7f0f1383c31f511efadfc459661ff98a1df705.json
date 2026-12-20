@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE lti_launch_challenges SET expires_at = clock_timestamp()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "23995371156418b0fe2dbefe7b7f0f1383c31f511efadfc459661ff98a1df705"
+}

@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT nonce, browser_secret_digest FROM lti_launch_challenges\n         WHERE state = $1 AND issuer = $2 AND client_id = $3 AND deployment_id = $4\n           AND target_link_uri = $5 AND expires_at > clock_timestamp()",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "nonce",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "browser_secret_digest",
+        "type_info": "Bytea"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "d4c6d24a4cfd6fcd230961f833a7cbb50ac2a1c6bd10dc220c9c1d289f2969e6"
+}

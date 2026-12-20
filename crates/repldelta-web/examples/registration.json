@@ -1,0 +1,23 @@
+{
+  "issuer": "https://moodle.example.test",
+  "client_id": "repldelta-synthetic",
+  "deployment_id": "synthetic-deployment",
+  "authorization_endpoint": "https://moodle.example.test/mod/lti/auth.php",
+  "target_link_uri": "https://tool.example.test/lti/launch",
+  "redirect_uri": "https://tool.example.test/lti/launch",
+  "allowed_roles": [
+    "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner"
+  ],
+  "jwks": {
+    "keys": [
+      {
+        "kty": "RSA",
+        "kid": "synthetic-platform",
+        "alg": "RS256",
+        "use": "sig",
+        "n": "sl7MFpQdIqPcW0uX_weNrmaHCbxbQzbPkevpNOF2Uy22wrlpo4BCAsjPpxKuqKWNI9ZiXlJe7GrRYy_AkXsIvg2kIodcEiMn0vKwXuGLwuTsYjn4em52t323e4zdaY5TxrvsTQ76FLaj1agSiWsEeKfjpmrSppfKeCujDWee-kezrYoXyCW4Ogv80zvHjpBKC-aoxCkIbCukp1yu5mgbYh12wT0xjzUifmFEQxYNZdoGAZcYPtVTGj62CuUTDY9oULCPDBNic0ncqdjVIvNA7Mrh_RoYFFVGc46Ki-56YchXS0zHsxyHl2PIod3ZP81qYTIHbLKKTOjIY5yBY5lVqw",
+        "e": "AQAB"
+      }
+    ]
+  }
+}

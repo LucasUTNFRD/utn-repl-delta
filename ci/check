@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/.."
+: "${DATABASE_URL:?set DATABASE_URL to a PostgreSQL database with permission to create isolated test databases}"
+cargo fmt --all -- --check
+export SQLX_OFFLINE=true
+(
+    unset DATABASE_URL
+    cargo check --locked --workspace --all-targets --all-features
+)
+cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+cargo test --locked --workspace --all-targets --all-features
+cargo test --locked --workspace --doc --all-features

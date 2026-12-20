@@ -1,0 +1,32 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ags_lineitem AS \"lineitem!\", ags_scopes\n           FROM lti_sessions\n           WHERE issuer = $1 AND client_id = $2 AND deployment_id = $3\n             AND subject = $4 AND resource_link_id = $5\n             AND roles @> ARRAY['http://purl.imsglobal.org/vocab/lis/v2/membership#Learner']\n             AND expires_at > statement_timestamp() AND ags_lineitem IS NOT NULL\n           LIMIT 2",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "lineitem!",
+        "type_info": "Text"
+      },
+      {
+        "ordinal": 1,
+        "name": "ags_scopes",
+        "type_info": "TextArray"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      true,
+      false
+    ]
+  },
+  "hash": "86ac2bafce8b6bf91f0348dabda98da6140fe058cb1ae2e79e84b2d484e7d2a3"
+}

@@ -12,6 +12,8 @@ Enable grade acceptance and the Assignment and Grade Services (AGS) score permis
 
 ## Launch and session
 
+The [local prototype](../README.md) stops after checking a synthetic launch in one process. The following steps describe the Moodle deployment.
+
 1. Resolve the registered platform and target. Treat the initial OpenID Connect request as unsigned. Store a short-lived, browser-bound state and nonce on the server.
 2. Check the returned state and validate the ID token with the registered platform keys. Restrict accepted algorithms. Verify issuer, audience, authorized party where applicable, time claims, nonce, deployment, message type, version and matching target. Consume the challenge atomically in PostgreSQL so two web processes cannot accept the same launch.
 3. Require a known resource link, subject and permitted role. Scope the learner to `(issuer, client_id, deployment_id, resource_link.id, sub)`. Never trust an owner, grade destination or exam mode sent by the editor.

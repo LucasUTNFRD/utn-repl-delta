@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM lti_launch_challenges WHERE expires_at <= statement_timestamp()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "959c0e7fa40cddfea8452167d024194a6545dff9987b9ca2b933478f49878b5c"
+}

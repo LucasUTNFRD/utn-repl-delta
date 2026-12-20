@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "ALTER TABLE lti_sessions ADD CONSTRAINT test_reject_session CHECK (false)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "4707d8b41e23c71a8283b1d7d8fb920b626c4158eee97d89dade5615e6c49ebc"
+}

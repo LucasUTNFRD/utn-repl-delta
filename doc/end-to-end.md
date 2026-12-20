@@ -1,6 +1,6 @@
 # Test Moodle and Safe Exam Browser end to end
 
-This is the acceptance plan for [PR01 through PR13](../ROADMAP.md). The repository has no running grader or automated test suite yet.
+This is the acceptance plan for [PR01 through PR13](../ROADMAP.md). The [local checks](../README.md) leave Moodle interoperability, grade return and physical SEB testing open.
 
 Keep Linux as the development host. Use a regular browser for automated Moodle tests. Arrange access to a physical Windows PC and a Mac for the SEB checks. Both devices connect to the same Linux server.
 
@@ -14,7 +14,7 @@ Keep Linux as the development host. Use a regular browser for automated Moodle t
 ## Prepare the Linux environment
 
 1. Pin a Moodle release and the [Moodle Docker test environment](https://github.com/moodlehq/moodle-docker). Set `MOODLE_DOCKER_WWWROOT` to the Moodle checkout and `MOODLE_DOCKER_DB=pgsql`. Record both versions. Repeat against the campus release once known. Docker is a development convenience.
-2. Start Moodle and PostgreSQL. Give Moodle and REPL-Delta separate databases and roles. Run `repldelta-web` on Linux. Use a synthetic score sender in PR01 and `repldelta-grades` from PR07. For execution tests, run `repldelta-runner` on a [restricted Linux host](execution.md) with prebuilt toolchains. Keep sandbox privileges out of the web containers.
+2. Start Moodle and PostgreSQL. Give Moodle and REPL-Delta separate databases and roles. Run `repldelta-web` on Linux. Use the [synthetic score sender](ags.md#run-the-synthetic-sender) in PR01 and `repldelta-grades` from PR07. For execution tests, run `repldelta-runner` on a [restricted Linux host](execution.md) with prebuilt toolchains. Keep sandbox privileges out of the web containers.
 3. Give the HTTPS proxy two names such as `moodle.test` and `grader.test`. Resolve them to the Linux host on the lab network. Set Moodle's public URL to `https://moodle.test`. Register the exact login, launch and public key URLs under `https://grader.test`. Trust the test certificate authority on the hosts, service containers, browsers and SEB devices. A remote device's `localhost` refers to itself.
 4. Check that both clients reach both sites, Moodle can retrieve the tool's public keys and the grader can reach Moodle's keys, token and grade endpoints. Verify local DNS, certificate chains and Moodle's outbound request policy. Keep production network restrictions intact.
 5. Create a disposable course, an instructor, two learners and one [LTI 1.3 External tool activity](moodle-seb.md). Enable grade acceptance with a maximum of 100. Grant score access. Test with and without permission to read results. Use a separate exam activity for the access checks.

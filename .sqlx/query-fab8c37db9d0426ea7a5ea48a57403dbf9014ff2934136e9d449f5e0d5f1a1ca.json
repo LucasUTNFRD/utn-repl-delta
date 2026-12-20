@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH consumed AS (\n             DELETE FROM lti_launch_challenges\n             WHERE state = $1 AND nonce = $2 AND browser_secret_digest = $3\n               AND issuer = $4 AND client_id = $5 AND deployment_id = $6\n               AND target_link_uri = $7 AND expires_at > clock_timestamp()\n             RETURNING state, issuer, client_id, deployment_id\n         )\n         INSERT INTO lti_sessions\n            (session_secret_digest, launch_state, issuer, client_id, deployment_id,\n             subject, resource_link_id, roles, expires_at, ags_lineitem, ags_scopes)\n         SELECT $8, state, issuer, client_id, deployment_id, $9, $10, $11,\n                clock_timestamp() + make_interval(secs => $12), $13, $14\n         FROM consumed",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Bytea",
+        "Text",
+        "Bytea",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Bytea",
+        "Text",
+        "Text",
+        "TextArray",
+        "Float8",
+        "Text",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fab8c37db9d0426ea7a5ea48a57403dbf9014ff2934136e9d449f5e0d5f1a1ca"
+}

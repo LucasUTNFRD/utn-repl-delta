@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM lti_sessions WHERE expires_at <= statement_timestamp()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "ee6d521ed24489daf244b1b61dd54b56a62c59b4765eb11dd4966ad67e67b638"
+}

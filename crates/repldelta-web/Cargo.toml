@@ -1,0 +1,32 @@
+[package]
+name = "repldelta-web"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+axum = "0.8"
+base64 = "0.22"
+getrandom = "0.4"
+repldelta-lti = { path = "../repldelta-lti" }
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+sqlx = { version = "0.8.6", default-features = false, features = ["postgres", "runtime-tokio", "tls-rustls-ring-native-roots", "macros", "migrate"] }
+subtle = "2"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "time"] }
+
+[dev-dependencies]
+jsonwebtoken.workspace = true
+openssl = "0.10"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false }
+rsa = "0.9"
+tempfile = "3"
+time.workspace = true
+tokio = { version = "1", features = ["io-util", "process", "sync"] }
+tower = { version = "0.5", features = ["util"] }
+url.workspace = true

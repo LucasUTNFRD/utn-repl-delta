@@ -1,0 +1,12 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE lti_sessions SET expires_at = statement_timestamp()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": []
+    },
+    "nullable": []
+  },
+  "hash": "d5b73574d56f028c0723f9bf2e4278f5f630354bd32578f3efa67f081296ce83"
+}
