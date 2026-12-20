@@ -1,19 +1,21 @@
 # Test Moodle and Safe Exam Browser end to end
 
-This is the acceptance plan for [PR01 through PR13](../ROADMAP.md). The [local checks](../README.md) leave Moodle interoperability, grade return and physical SEB testing open.
+This is the acceptance plan for [PR01 through PR13](../ROADMAP.md). The [Rust checks](../README.md) exercise the adapter with synthetic requests. Run the Linux browser scenario and the [physical client checks](#pr01-native-check-schedule) separately.
 
 Keep Linux as the development host. Use a regular browser for automated Moodle tests. Arrange access to a physical Windows PC and a Mac for the SEB checks. Both devices connect to the same Linux server.
 
 | Stage | Where to run it | What a pass establishes |
 | --- | --- | --- |
-| PR01 | Linux with a test Moodle, then both SEB clients | The Rust adapter launches in the same tab, can send a synthetic score after logout and can open the empty exam page on both platforms. |
+| PR01 | Linux with test Moodle | The Rust adapter launches in the same tab. After the learner browser closes, the instructor can see the updated grade. Schedule the two native checks and record each pending result. |
 | PR04 through PR07 | Linux with a browser and isolated runner | The practice workflow preserves source, receipts and grade order through crashes. |
 | PR08 and PR10 | Windows and macOS against test Moodle, then an authorized UTN Delta course | Each native client can use the protected workflow through the actual proxy. |
 | PR11 through PR13 | Repeat the Linux suite and both native client runs | The IDE and optional course block preserve the same activity, exam rules and gradebook item. |
 
 ## Prepare the Linux environment
 
-1. Pin a Moodle release and the [Moodle Docker test environment](https://github.com/moodlehq/moodle-docker). Set `MOODLE_DOCKER_WWWROOT` to the Moodle checkout and `MOODLE_DOCKER_DB=pgsql`. Record both versions. Repeat against the campus release once known. Docker is a development convenience.
+For the automated PR01 check, follow [tests/e2e](../tests/e2e/). It starts two loopback HTTPS origins and disposable containers. For a lab installation reachable from other machines, use the following setup.
+
+1. Pin a Moodle release and the [Moodle Docker test environment](https://github.com/moodlehq/moodle-docker/tree/f0583ec8b00ebdefef51c99f15cd37e19299a998). Set `MOODLE_DOCKER_WWWROOT` to the Moodle checkout and `MOODLE_DOCKER_DB=pgsql`. For the PR01 versions, use Moodle 4.5.8, `MOODLE_DOCKER_PHP_VERSION=8.3` and `MOODLE_DOCKER_DB_VERSION=16-alpine`. The automated check pins the PHP and PostgreSQL images directly and uses Playwright. Repeat against the campus release once known.
 2. Start Moodle and PostgreSQL. Give Moodle and REPL-Delta separate databases and roles. Run `repldelta-web` on Linux. Use the [synthetic score sender](ags.md#run-the-synthetic-sender) in PR01 and `repldelta-grades` from PR07. For execution tests, run `repldelta-runner` on a [restricted Linux host](execution.md) with prebuilt toolchains. Keep sandbox privileges out of the web containers.
 3. Give the HTTPS proxy two names such as `moodle.test` and `grader.test`. Resolve them to the Linux host on the lab network. Set Moodle's public URL to `https://moodle.test`. Register the exact login, launch and public key URLs under `https://grader.test`. Trust the test certificate authority on the hosts, service containers, browsers and SEB devices. A remote device's `localhost` refers to itself.
 4. Check that both clients reach both sites, Moodle can retrieve the tool's public keys and the grader can reach Moodle's keys, token and grade endpoints. Verify local DNS, certificate chains and Moodle's outbound request policy. Keep production network restrictions intact.
@@ -37,6 +39,21 @@ Use [Playwright](https://playwright.dev/docs/browsers) with separate learner and
 | Closing time | Submit before close, finish grading afterward and recover the receipt. Reject a new hand-in exactly at closing. Use a controlled clock for the exact boundary and a short real window for the browser run. |
 
 In an ordinary browser the exam launch must reveal only the empty page. Test the server's SEB validation separately with test fixtures. Keep test keys isolated from production. A simulated response or Playwright WebKit run cannot certify SEB.
+
+## PR01 native check schedule
+
+Reserve 45 minutes per device in the project plan. The windows below are provisional, in Buenos Aires time (UTC−03:00). No hardware is booked. If a device is unavailable, run its check at the first lab session with access to that platform. Record each result separately before PR08.
+
+| Physical client | Target window | Native result |
+| --- | --- | --- |
+| Windows PC | 2026-12-22, 15:00–15:45 | Untested, awaiting PC access |
+| Mac running macOS | 2026-12-22, 16:00–16:45 | Untested, awaiting Mac access |
+
+Before each slot, prepare a disposable Moodle activity with **Existing window** and a synthetic learner. Use two HTTPS names the device can resolve and trust on the lab network. Keep the Rust listener on loopback behind the proxy. A URL pointing at the client’s own loopback interface cannot reach the Linux host.
+
+First use an ordinary browser. After a successful launch the empty [diagnostic page](../crates/repldelta-web/src/launch.html) should say **LTI launch accepted.** and **Safe Exam Browser page hashes unavailable.** Then repeat under SEB. For macOS select **Prefer Modern** for the [SEB JavaScript API](https://safeexambrowser.org/developer/seb-config-key.html). Expect **Safe Exam Browser page hashes available.** only when both page values are present and well formed. The page checks their format locally. It grants no exam access. Record the result and any failure for each client independently, without copying either value.
+
+Run `node --test crates/repldelta-web/tests/launch_probe.test.mjs` to exercise the page with a simulated bridge. These tests cover missing, malformed, immediately available and asynchronously supplied values. Only a physical launch counts as a native result.
 
 ## Check each native SEB client
 

@@ -1,0 +1,17 @@
+PR01 Linux Moodle interoperability, 2026-12-20
+Final isolated run exited 0 on Arch Linux.
+PostgreSQL 16.14, PHP 8.3.38, Apache 2.4.72 (Debian), Python 3.14.10, Node v26.15.0
+Moodle 4.5.8 (d204a66488b91202141b60f3e8e190abc294ac49), Playwright 1.58.2
+Chromium 145.0.7632.6
+reader: same-tab top-level cross-site POST accepted, no extra login
+writer: same-tab top-level cross-site POST accepted, no extra login
+Learner browser and both learner contexts closed before AGS delivery
+AGS: score 40 HTTP 200, score 95 HTTP 200, result 95% HTTP 200
+Locally downscoped Moodle grant: result read rejected before network requests
+AGS: score 40 HTTP 200, score 95 HTTP 200
+Moodle denied result read with score-only token: HTTP 401
+Moodle grade history: 40 then 95 for both learners
+Chromium 145.0.7632.6
+instructor gradebook: one activity column, Rae Reader 95, Will Writer 95
+Both ordinary browser launches reported SEB page hashes unavailable.
+Native Windows and macOS SEB require separate physical verification.

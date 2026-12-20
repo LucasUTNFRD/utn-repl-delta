@@ -37,9 +37,9 @@ Start from main. Use maintained libraries for token verification and signing. Co
 - [x] Move [challenge storage](doc/database.md) to PostgreSQL. Race the same callback against [two web processes](crates/repldelta-web/tests/callback_race.rs) and verify that only one opens a session.
 - [x] Implement [OAuth client credentials and Assignment and Grade Services (AGS) score and result requests](doc/ags.md). Verify the sender against a synthetic HTTPS platform.
 - [x] Test [manual key rotation](crates/repldelta-web/tests/key_rotation.rs) and reject invalid signatures, changed targets, replayed state or nonce, unknown deployments and [unauthorized grade operations](crates/repldelta-web/tests/ags.rs).
-- [ ] Set up the [Linux end-to-end environment](doc/end-to-end.md) with Moodle, PostgreSQL, HTTPS and Playwright. Without a custom plugin, launch a test activity in the same tab. Verify a top-level tool page and no extra login. Close the browser and send synthetic scores of 40 then 95 to one grade column. Verify the grade as the instructor.
-- [ ] Schedule an early check of the empty launch page on physical Windows and macOS SEB clients. Record pending platforms separately. PR08 requires both native results.
-- [ ] Compare the launch and a durable sample write with a plain handler. Flag combined web and sender memory over 256 MiB or p95 write acknowledgment over 1 second at 150 clients.
+- [x] Set up the [Linux end-to-end environment](doc/end-to-end.md) with Moodle, PostgreSQL, HTTPS and Playwright. The [test run](doc/results/pr01.md#linux-browser-scenario) verified a same-tab top-level launch with no additional login or plugin, then sent 40 and 95 to one column after the learner browser closed. The instructor verified the final grade.
+- [x] Add the early checks to the [native test schedule](doc/end-to-end.md#pr01-native-check-schedule). The provisional Windows and macOS slots each await device access. PR08 requires both native results.
+- [x] [Compare the launch and a durable sample write with a plain handler](doc/results/pr01.md#launch-and-durable-write-benchmark). Flag combined web and sender memory over 256 MiB or p95 write acknowledgment over 1 second at 150 clients.
 
 ## PR02. Check the protocol in TLA+
 
