@@ -208,6 +208,10 @@ async fn rejects_cross_use_and_consumes_a_valid_callback(pool: PgPool) -> TestRe
     let successful = callback(app.clone(), state, &token, Some(first_cookie)).await?;
     assert_eq!(successful.status(), StatusCode::OK);
     assert_eq!(successful.headers()[CACHE_CONTROL], "no-store");
+    assert_eq!(
+        successful.headers()[CONTENT_TYPE],
+        "text/html; charset=utf-8"
+    );
     assert!(
         successful
             .headers()
@@ -220,10 +224,10 @@ async fn rejects_cross_use_and_consumes_a_valid_callback(pool: PgPool) -> TestRe
                 })
             })
     );
-    assert_eq!(
-        to_bytes(successful.into_body(), 128).await?,
-        "LTI launch accepted."
-    );
+    let body = to_bytes(successful.into_body(), 4096).await?;
+    let body = std::str::from_utf8(&body)?;
+    assert!(body.contains("<h1>LTI launch accepted.</h1>"));
+    assert!(body.contains("Safe Exam Browser page hashes unavailable."));
     let replay = callback(app, state, &token, Some(first_cookie)).await?;
     assert_eq!(replay.status(), StatusCode::BAD_REQUEST);
     assert!(

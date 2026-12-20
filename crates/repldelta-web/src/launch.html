@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>REPL-Delta launch</title>
+<h1>LTI launch accepted.</h1>
+<p id="seb-page-hashes" role="status">Safe Exam Browser page hashes unavailable.</p>
+<script>
+  window.addEventListener("load", () => {
+    const security = window.SafeExamBrowser?.security;
+    if (!security) return;
+
+    const isPageHash = (value) =>
+      typeof value === "string" && value.length === 64 && /^[0-9a-f]+$/i.test(value);
+    const hasPageHashes = () =>
+      isPageHash(security.browserExamKey) && isPageHash(security.configKey);
+    const showAvailable = () => {
+      document.getElementById("seb-page-hashes").textContent =
+        "Safe Exam Browser page hashes available.";
+    };
+
+    if (hasPageHashes()) {
+      showAvailable();
+    } else if (typeof security.updateKeys === "function") {
+      security.updateKeys(() => {
+        if (hasPageHashes()) showAvailable();
+      });
+    }
+  }, { once: true });
+</script>
+</html>
