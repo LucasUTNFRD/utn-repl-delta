@@ -6,7 +6,7 @@
 
 Follow the [roadmap landing order](../ROADMAP.md#landing-order-and-dependencies).
 
-1. Confirm the [hosted PR02 workflow](../.github/workflows/tlc.yml) passed on the proposed protocol revision and uploaded `tlc-evidence`. Inspect all eight safety and progress runs and four expected counterexamples. Record the revision, run and artifact. [Local measurements](results/pr02.md) leave this check open.
+1. The [hosted PR02 checks](results/pr02.md#hosted-evidence) passed on `591597d`. For any protocol revision, inspect the eight safety and progress runs and four expected counterexamples in `tlc-evidence`. Record the revision, run and artifact.
 2. After PR02 lands, [PR03](https://github.com/LucasUTNFRD/utn-repl-delta/issues/3) proves the [pinned Python profile](execution.md) offline on restricted Linux. Independently, PR01 leads to PR04. [PR05](https://github.com/LucasUTNFRD/utn-repl-delta/issues/5) follows both PR04 and PR02 and supplies the durable attempt and hidden job.
 3. Start PR06 code, including its first test, after PR03 and PR05 land. Use synthetic accounts. Keep best-score updates and Moodle delivery in PR07.
 

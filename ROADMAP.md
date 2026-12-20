@@ -47,7 +47,7 @@ Start from main. The bounded receipt model covers only admission. Require the fu
 
 - [x] Run TLC on a bounded model of receipt recovery and the admission deadline. Confirm that allowing admission at closing violates `WindowSafety`.
 - [x] Model execution and grade publication. Verify all three protocols locally.
-- [ ] Confirm the [TLC workflow](.github/workflows/tlc.yml) passes in hosted CI and uploads the evidence.
+- [x] Confirm the [TLC workflow](.github/workflows/tlc.yml) passes in hosted CI and [verify the uploaded evidence](doc/results/pr02.md#hosted-evidence).
 - [x] Check the invariants, progress assumptions and deadlocks. Remove the cleanup, generation and best-score guards separately. Require a counterexample for each mutation.
 - [x] Run TLC on one-slot and two-slot configurations. Archive successful output and failing traces. [Replay a lost receipt, a delayed worker and out-of-order grades](doc/concurrency.md#hand-replays) by hand against the transition table.
 - [x] [Time the small CI configuration](doc/results/pr02.md) against its first bounded run. Flag over 5 minutes or 2 GiB peak memory. Split configurations if needed and retain every safety property.
