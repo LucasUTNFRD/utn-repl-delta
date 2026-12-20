@@ -67,6 +67,10 @@ For example, four completed attempts scoring 40, 95, 95 and 0 produce four recei
 
 ## Code and verification
 
-Use one [Cargo package](https://doc.rust-lang.org/cargo/guide/project-layout.html) with a shared library and three entry points in `src/bin/`. Keep protocol code in `src/lti/`, exam rules in `src/exam/`, and exercise, attempt, job and grade logic in their respective modules. Put the editor in `web/`, the PHP block in `moodle/blocks/repldelta/` and the concurrency model in `spec/`. PostgreSQL coordinates the processes. There is no separate message broker.
+The [Cargo workspace](https://doc.rust-lang.org/cargo/reference/workspaces.html) starts with two packages. The `repldelta-web` executable owns the HTTP routes, browser cookies and challenge store. It calls the `repldelta-lti` library to build the login redirect and verify the signed resource link. The library can test protocol rules without a web server.
+
+The local prototype uses synthetic launches. Web processes share [PostgreSQL challenges and sessions](doc/database.md). When two processes receive the same valid callback, exactly one can consume the challenge and create a session. Both changes commit together.
+
+PR06 adds `repldelta-runner` and PR07 adds `repldelta-grades` under `crates/`. The [runner design](doc/runner.md) assigns one Tokio task to each execution slot. PostgreSQL holds the durable queue. The grade sender reuses `repldelta-lti` without linking the web server. Keep the editor in `web/`, the PHP block in `moodle/blocks/repldelta/` and the concurrency model in `spec/`.
 
 Rust is the maintainer's preferred language. The [stack decision](doc/stack.md) covers the alternatives and cryptographic libraries. The first [roadmap](ROADMAP.md) checks are a signed Moodle launch with grade return after logout and a TLA+ model of concurrent submissions and execution. Require both before combining the workflow. Repeat the [end-to-end scenarios](doc/end-to-end.md) on Linux and physical Windows and macOS SEB clients before claiming compatibility.

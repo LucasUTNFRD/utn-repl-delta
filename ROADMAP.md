@@ -10,15 +10,15 @@ These identifiers describe planned changes. Start PR01 and PR02 independently fr
 
 | ID | Requires | Outcome | Planned paths |
 | --- | --- | --- | --- |
-| PR01 | Main | Launch the Rust LTI 1.3 tool from Moodle | `Cargo.toml`, `Cargo.lock`, `src/lib.rs`, `src/bin/`, `src/lti/`, `db/`, `tests/e2e/`, `bench/interop/`, `doc/end-to-end.md` |
+| PR01 | Main | Launch the Rust LTI 1.3 tool from Moodle | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `ci/check`, `crates/repldelta-lti/`, `crates/repldelta-web/`, `db/`, `tests/e2e/`, `bench/interop/`, `doc/end-to-end.md` |
 | PR02 | Main | Check the concurrency protocol | `spec/`, `ci/tlc`, `doc/concurrency.md` |
 | PR03 | PR02 | Run an isolated Python case offline | `flake.nix`, `flake.lock`, `nix/`, `fixtures/python/` |
-| PR04 | PR01 | Launch an exercise and recover edits | `src/bin/repldelta-web.rs`, `src/lti/`, `src/exercises/`, `web/`, `db/` |
-| PR05 | PR02, PR04 | Issue a durable receipt per hand-in | `src/attempts/`, `db/`, `web/`, `bench/admission/` |
-| PR06 | PR03, PR05 | Run previews and grade every attempt | `src/bin/repldelta-runner.rs`, `src/jobs/`, `src/runner/`, `db/`, `web/` |
-| PR07 | PR06 | Publish each improvement to Moodle | `src/bin/repldelta-grades.rs`, `src/grades/`, `src/lti/`, `db/`, `web/`, `tests/e2e/` |
-| PR08 | PR07 | Enforce exam access in Windows and macOS SEB | `src/exam/`, `web/exam/`, `deploy/`, `tests/e2e/`, `doc/moodle-seb.md` |
-| PR09 | PR06 | Validate the other five language profiles | `nix/`, `flake.lock`, `src/runner/profiles/`, `fixtures/`, `web/languages/` |
+| PR04 | PR01 | Launch an exercise and recover edits | `crates/repldelta-web/`, `crates/repldelta-lti/`, `web/`, `db/` |
+| PR05 | PR02, PR04 | Issue a durable receipt per hand-in | `crates/repldelta-web/src/attempts/`, `db/`, `web/`, `bench/admission/` |
+| PR06 | PR03, PR05 | Run previews and grade every attempt | `crates/repldelta-runner/`, `crates/repldelta-web/`, `db/`, `web/` |
+| PR07 | PR06 | Publish each improvement to Moodle | `crates/repldelta-grades/`, `crates/repldelta-lti/`, `db/`, `web/`, `tests/e2e/` |
+| PR08 | PR07 | Enforce exam access in Windows and macOS SEB | `crates/repldelta-web/src/exam/`, `web/exam/`, `deploy/`, `tests/e2e/`, `doc/moodle-seb.md` |
+| PR09 | PR06 | Validate the other five language profiles | `nix/`, `flake.lock`, `crates/repldelta-runner/src/profiles/`, `fixtures/`, `web/languages/` |
 | PR10 | PR08, PR09 | Rehearse the pilot and publish evidence | `bench/`, `deploy/`, `doc/results/`, `catedra/`, `LICENSE` |
 | PR11 | PR10 | Deliver the browser IDE and visible feedback | `web/editor/`, `web/languages/`, `tests/e2e/ide/` |
 | PR12 | PR10 | Package the optional Moodle course block | `moodle/blocks/repldelta/`, `tests/e2e/moodle/` |
@@ -30,18 +30,27 @@ Review student, instructor and administrator interactions with the project owner
 
 ## PR01. Implement the Rust LTI 1.3 adapter
 
-- [ ] Start from main. Create a Cargo package for the [project-owned LTI adapter](doc/stack.md) and web entry point. Implement manual registration, OpenID Connect login, resource link validation, OAuth client credentials and Assignment and Grade Services (AGS) score and result requests. Delegate token verification and signing to maintained libraries.
-- [ ] Test key rotation and reject invalid signatures, changed targets, replayed state or nonce, unknown deployments and unauthorized grade operations.
+Start from main. Use maintained libraries for token verification and signing. Complete all PR01 checks before starting PR04.
+
+- [x] Create a Cargo workspace with shared lints for the [LTI adapter](doc/stack.md) and web entry point.
+- [x] Test OpenID Connect login and a signed synthetic resource link launch against a manual registration. Reject mismatched browser cookies and repeated launches.
+- [x] Move [challenge storage](doc/database.md) to PostgreSQL. Race the same callback against [two web processes](crates/repldelta-web/tests/callback_race.rs) and verify that only one opens a session.
+- [x] Implement [OAuth client credentials and Assignment and Grade Services (AGS) score and result requests](doc/ags.md). Verify the sender against a synthetic HTTPS platform.
+- [x] Test [manual key rotation](crates/repldelta-web/tests/key_rotation.rs) and reject invalid signatures, changed targets, replayed state or nonce, unknown deployments and [unauthorized grade operations](crates/repldelta-web/tests/ags.rs).
 - [ ] Set up the [Linux end-to-end environment](doc/end-to-end.md) with Moodle, PostgreSQL, HTTPS and Playwright. Without a custom plugin, launch a test activity in the same tab. Verify a top-level tool page and no extra login. Close the browser and send synthetic scores of 40 then 95 to one grade column. Verify the grade as the instructor.
 - [ ] Schedule an early check of the empty launch page on physical Windows and macOS SEB clients. Record pending platforms separately. PR08 requires both native results.
 - [ ] Compare the launch and a durable sample write with a plain handler. Flag combined web and sender memory over 256 MiB or p95 write acknowledgment over 1 second at 150 clients.
 
 ## PR02. Check the protocol in TLA+
 
-- [ ] Start from main. Model the [receipt, execution and publication protocols](doc/concurrency.md) in the PR02 paths. Require TLC in CI before implementing the runner or hand-in path.
-- [ ] Check the invariants, progress assumptions and deadlocks. Remove the cleanup, generation and best-score guards separately. Require a counterexample for each mutation.
-- [ ] Run TLC on one-slot and two-slot configurations. Archive successful output and failing traces. Replay a lost receipt, a delayed worker and out-of-order grades by hand against the transition table.
-- [ ] Time the small CI configuration against its first bounded run. Flag over 5 minutes or 2 GiB peak memory. Split configurations if needed and retain every safety property.
+Start from main. The bounded receipt model covers only admission. Require the full [receipt, execution and publication protocols](doc/concurrency.md) to pass TLC in CI before implementing the runner or hand-in path.
+
+- [x] Run TLC on a bounded model of receipt recovery and the admission deadline. Confirm that allowing admission at closing violates `WindowSafety`.
+- [x] Model execution and grade publication. Verify all three protocols locally.
+- [ ] Confirm the [TLC workflow](.github/workflows/tlc.yml) passes in hosted CI and uploads the evidence.
+- [x] Check the invariants, progress assumptions and deadlocks. Remove the cleanup, generation and best-score guards separately. Require a counterexample for each mutation.
+- [x] Run TLC on one-slot and two-slot configurations. Archive successful output and failing traces. [Replay a lost receipt, a delayed worker and out-of-order grades](doc/concurrency.md#hand-replays) by hand against the transition table.
+- [x] [Time the small CI configuration](doc/results/pr02.md) against its first bounded run. Flag over 5 minutes or 2 GiB peak memory. Split configurations if needed and retain every safety property.
 
 ## PR03. Isolate Python
 
@@ -66,7 +75,7 @@ Review student, instructor and administrator interactions with the project owner
 
 ## PR06. Schedule visible runs and hidden grading
 
-- [ ] After PR03 and PR05, connect the PR06 queue and supervisor to the editor. Bound visible work, reserve admission capacity and retain every hidden result. Before opening an exercise, run the reference and known wrong solutions against its frozen cases.
+- [ ] After PR03 and PR05, connect the [PostgreSQL queue and Tokio supervisor](doc/runner.md) to the editor. Bound visible work, reserve admission capacity and retain every hidden result. Before opening an exercise, run the reference and known wrong solutions against its frozen cases.
 - [ ] Replay PR02 traces for slot reuse, stale completions and worker crashes. Verify that previews cannot create grades.
 - [ ] Run a visible example, then submit a program that fails a hidden case. Kill a worker mid-run. Recover one result, no leaked case data and no overlapping execution.
 - [ ] Compare stopped, single-slot and higher-concurrency runners. Fail above 3 seconds warm Python preview p95 outside bursts or 1 second receipt p95 during bursts. Fail on any lost eligible attempt.

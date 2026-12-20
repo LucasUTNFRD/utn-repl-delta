@@ -20,7 +20,7 @@ The research question is whether a separately hosted LTI tool can keep accepting
 
 ## Why Rust
 
-The maintainer is more comfortable reading and reviewing Rust. The repository contains a design, so changing the language now requires no application migration. Use the same language for the web process, execution supervisor and grade sender. A single [Cargo package](https://doc.rust-lang.org/cargo/guide/project-layout.html) provides a shared library and three binary targets. Commit [Cargo.lock](https://doc.rust-lang.org/cargo/guide/cargo-toml-vs-cargo-lock.html) for the release.
+The maintainer prefers Rust for the web process, execution supervisor and grade sender. A [Cargo workspace](https://doc.rust-lang.org/cargo/reference/workspaces.html) lets each package declare its own dependencies. Members inherit the root lint policy. Commit one [Cargo.lock](https://doc.rust-lang.org/cargo/guide/cargo-toml-vs-cargo-lock.html) for the release.
 
 | Alternative | Benefit | Why the prototype takes another path |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Rust carries build and protocol maintenance costs. Validate the choice with a re
 
 ## Rust LTI adapter
 
-Keep [LTI Core](https://www.imsglobal.org/spec/lti/v1p3/) and [Assignment and Grade Services](https://www.imsglobal.org/spec/lti-ags/v2p0) in `src/lti/`. Use manual registration and a single resource link per exercise. Leave Deep Linking, roster synchronization and dynamic registration outside the pilot.
+Keep [LTI Core](https://www.imsglobal.org/spec/lti/v1p3/) and [Assignment and Grade Services](https://www.imsglobal.org/spec/lti-ags/v2p0) in `crates/repldelta-lti/`. Use manual registration and a single resource link per exercise. Leave Deep Linking, roster synchronization and dynamic registration outside the pilot.
 
 - **Launch.** Use the registered platform's public keys. Check the issuer, audience, target, time, deployment, subject and roles. Consume the browser-bound state and nonce atomically. Pass only verified activity and learner identities to the application.
 - **Grade services.** The grade sender authenticates with the tool's private key, obtains a scoped OAuth token and sends ordered improvements. Read results when authorized. Keep this path independent of any browser session.
@@ -45,7 +45,7 @@ Pin reviewed dependencies during implementation. Track the [1EdTech security fra
 | Component | Responsibility | Initial dependency choice |
 | --- | --- | --- |
 | Web | LTI launch, instructor publication, editor, drafts, exam rules and hand-ins | [Axum](https://docs.rs/axum/latest/axum/) on [Tokio](https://docs.rs/tokio/latest/tokio/), local assets and campus TLS proxy |
-| PostgreSQL | Sessions, published revisions, sources, job queue, results and pending grades | [SQLx](https://docs.rs/sqlx/latest/sqlx/) with PostgreSQL, bounded pools, separate roles, logged tables, migrations and backups |
+| PostgreSQL | Sessions, published revisions, sources, job queue, results and pending grades | [SQLx compile-time checks and migrations](runner.md#postgresql-across-the-workspace), bounded pools, separate roles, logged tables and backups |
 | Runner | Claims jobs, enforces capacity and compares outputs | Same release on a restricted Linux host with [Isolate and Nix closures](execution.md) |
 | Grade sender | Publishes ordered improvements and reconciles uncertain outcomes | Same release, scoped credentials, database queue |
 
