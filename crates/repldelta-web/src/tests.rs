@@ -500,3 +500,5 @@ fn verified_launch_exposes_scoped_identity_and_allowlisted_roles() -> TestResult
     assert_eq!(verified.allowed_roles(), [LEARNER]);
     Ok(())
 }
+
+mod workspace;

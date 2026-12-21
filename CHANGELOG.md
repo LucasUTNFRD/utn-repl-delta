@@ -4,6 +4,8 @@
 
 ### Added
 
+- A Moodle practice workspace with an instructor publication flow, a Python editor, and versioned learner drafts. The plain text fallback saves through a native HTML form when JavaScript is unavailable.
+
 - Rust workspace with shared lints, an LTI library and a loopback web server. The server accepts a signed synthetic resource link launch once per browser-bound challenge.
 - PostgreSQL-backed challenges and one-hour launch sessions. A two-process test verifies that only one callback opens a session. Additional checks cover rollback, expiry while waiting for a lock and SQLx query metadata.
 - [OAuth client credentials and AGS grade requests](doc/ags.md) for a single authorized learner and line item. Synthetic HTTPS tests exercise score delivery and result lookup. A separate test covers manual platform signing key rotation.

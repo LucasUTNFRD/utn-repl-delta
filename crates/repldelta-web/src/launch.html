@@ -4,6 +4,7 @@
 <title>REPL-Delta launch</title>
 <h1>LTI launch accepted.</h1>
 <p id="seb-page-hashes" role="status">Safe Exam Browser page hashes unavailable.</p>
+<p><a href="/workspace">Continue to REPL-Delta</a></p>
 <script>
   window.addEventListener("load", () => {
     const security = window.SafeExamBrowser?.security;
@@ -25,6 +26,11 @@
         if (hasPageHashes()) showAvailable();
       });
     }
+  }, { once: true });
+</script>
+<script>
+  window.addEventListener("load", () => {
+    if (!window.SafeExamBrowser?.security) window.location.replace("/workspace");
   }, { once: true });
 </script>
 </html>

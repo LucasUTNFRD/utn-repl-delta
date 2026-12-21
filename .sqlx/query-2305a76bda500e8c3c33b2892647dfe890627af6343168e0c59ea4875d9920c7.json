@@ -1,0 +1,27 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO exercise_drafts (activity_id, subject, version, source)\n             SELECT activity_id, $5, 1, $6 FROM exercise_activities\n             WHERE issuer = $1 AND client_id = $2 AND deployment_id = $3\n               AND resource_link_id = $4\n             ON CONFLICT (activity_id, subject) DO NOTHING\n             RETURNING version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2305a76bda500e8c3c33b2892647dfe890627af6343168e0c59ea4875d9920c7"
+}

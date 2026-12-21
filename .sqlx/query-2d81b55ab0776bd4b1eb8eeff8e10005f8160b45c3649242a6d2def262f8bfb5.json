@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE exercise_drafts d SET version = d.version + 1, source = $7\n             FROM exercise_activities a\n             WHERE a.issuer = $1 AND a.client_id = $2 AND a.deployment_id = $3\n               AND a.resource_link_id = $4\n               AND d.activity_id = a.activity_id AND d.subject = $5 AND d.version = $6\n               AND d.version < 9223372036854775807\n             RETURNING d.version",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "version",
+        "type_info": "Int8"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Text",
+        "Int8",
+        "Text"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "2d81b55ab0776bd4b1eb8eeff8e10005f8160b45c3649242a6d2def262f8bfb5"
+}

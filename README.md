@@ -4,7 +4,7 @@ REPL-Delta is a university project to build an open-source, self-hosted programm
 
 The Rust prototype accepts a signed LTI 1.3 launch from Moodle in the existing browser tab. It opens one PostgreSQL-backed session even if two web processes receive the same callback. The [synthetic grade sender](doc/ags.md) can use the stored grant within that hour to send 40 then 95 after the browser closes. The launch page displays only launch status and the availability of Safe Exam Browser page hashes.
 
-The [roadmap](ROADMAP.md) covers exercise binding, execution and automatic grade publication. Use synthetic data only.
+The practice workspace lets an instructor publish a reviewed Python fixture to a Moodle activity. Learners can edit and save individual drafts in CodeMirror or a plain text area. The [roadmap](ROADMAP.md) covers execution and automatic grade publication. Use synthetic data only.
 
 ## Check the prototype locally
 
@@ -21,6 +21,10 @@ Run `./ci/tlc` on Linux with JDK 21, Python 3 and `curl` to check [receipts, exe
 Run [the Moodle test](tests/e2e/) with `python3 tests/e2e/run.py`. It creates a disposable course and checks launch navigation, browser-independent score delivery and the instructor’s gradebook. The [interop benchmark](bench/interop/) measures signed launches and durable sample writes against plain handlers.
 
 See the [PR01 results](doc/results/pr01.md) and [physical SEB schedule](doc/end-to-end.md#pr01-native-check-schedule). The Linux test runs in Chromium. Each native client needs a separate check before PR08.
+
+## Verify exercise publication and drafts
+
+The Moodle test also covers the instructor’s publication, the learner’s keyboard workflow and draft recovery. Set `REPLDELTA_EDITOR_BENCHMARK=1` to collect the editor comparison. See the [test guide](tests/e2e/) and [PR04 results](doc/results/pr04.md).
 
 ## Inspect the login redirect
 

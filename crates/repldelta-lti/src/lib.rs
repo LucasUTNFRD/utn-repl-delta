@@ -45,6 +45,7 @@ pub struct RegistrationConfig {
 pub struct Registration {
     config: RegistrationConfig,
     authorization_endpoint: Url,
+    tool_origin: String,
     keys: HashMap<String, DecodingKey>,
     validation: Validation,
     ags: Option<ags::Service>,
@@ -233,6 +234,7 @@ impl TryFrom<RegistrationConfig> for Registration {
         Ok(Self {
             config,
             authorization_endpoint,
+            tool_origin: target.origin().ascii_serialization(),
             keys,
             validation,
             ags,
@@ -267,6 +269,12 @@ impl Registration {
     pub fn registration_scope(&self) -> (&str, &str, &str) {
         let config = &self.config;
         (&config.issuer, &config.client_id, &config.deployment_id)
+    }
+
+    /// Returns the configured tool origin in its browser-serialized form.
+    #[must_use]
+    pub fn tool_origin(&self) -> &str {
+        &self.tool_origin
     }
 
     /// Returns the configured activity target.

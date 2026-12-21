@@ -61,10 +61,10 @@ Start from main. The bounded receipt model covers only admission. Require the fu
 
 ## PR04. Open and edit an exercise
 
-- [ ] After PR01, connect the Rust adapter to exercise publication and versioned drafts in the PR04 paths. An instructor binds a manually validated fixture to one Moodle resource link. A learner opens the same activity and sees the problem beside the editor. PR06 adds automated validation.
-- [ ] Unit tests reject unbound activities, unauthorized edits, cross-user draft reads and stale saves.
-- [ ] As an instructor publish an exercise. As a learner open it from Moodle, edit, reload and recover the draft. Verify keyboard use and the plain text fallback. Verify no hidden case reaches the browser.
-- [ ] Compare CodeMirror with the plain text area on both client classes. Fail above 3 seconds p95 to edit, 100 ms p95 key to paint or 250 KiB initial compressed editor code.
+- [x] After PR01, connect the Rust adapter to exercise publication and versioned drafts. An instructor binds a manually validated fixture to one Moodle resource link. A learner opens the same activity and sees the problem beside the editor. PR06 adds automated validation.
+- [x] Test rejection of unbound activities, unauthorized edits, cross-user draft reads and stale saves.
+- [x] Verify instructor publication, keyboard editing, draft recovery, the plain text fallback and hidden case privacy in the [Moodle browser run](doc/results/pr04.md#moodle-interoperability).
+- [x] [Compare CodeMirror with the plain text area](doc/results/pr04.md#editor-benchmark) on both modeled client classes. Both passed 3 seconds p95 to edit, 100 ms p95 key to paint and 250 KiB initial compressed editor code. The project owner accepted these profiles for PR04. Physical client measurements remain pending.
 
 ## PR05. Accept and recover every hand-in
 
