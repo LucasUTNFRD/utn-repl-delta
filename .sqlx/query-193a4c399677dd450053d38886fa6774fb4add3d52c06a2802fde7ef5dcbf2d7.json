@@ -1,0 +1,25 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM exercise_activities\n          WHERE issuer = $1 AND client_id = $2 AND deployment_id = $3\n            AND resource_link_id = $4) AS bound",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "bound",
+        "type_info": "Bool"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "193a4c399677dd450053d38886fa6774fb4add3d52c06a2802fde7ef5dcbf2d7"
+}

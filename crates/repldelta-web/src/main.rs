@@ -18,6 +18,7 @@ use serde::Deserialize;
 use sqlx::PgPool;
 
 mod storage;
+mod workspace;
 
 #[cfg(test)]
 mod ags_store;
@@ -62,6 +63,7 @@ fn app(registration: Registration, pool: PgPool) -> Router {
         .route("/lti/login", get(login_get).post(login_post))
         .route("/lti/launch", post(launch))
         .layer(DefaultBodyLimit::max(64 * 1024))
+        .merge(workspace::routes())
         .layer(middleware::map_response(
             |mut response: Response| async move {
                 response
@@ -69,7 +71,8 @@ fn app(registration: Registration, pool: PgPool) -> Router {
                     .insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
                 response
                     .headers_mut()
-                    .insert(REFERRER_POLICY, HeaderValue::from_static("no-referrer"));
+                    .entry(REFERRER_POLICY)
+                    .or_insert(HeaderValue::from_static("no-referrer"));
                 response
             },
         ))

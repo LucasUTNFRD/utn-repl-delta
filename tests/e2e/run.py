@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the PR01 Moodle interoperability check against fresh synthetic state."""
+"""Run Moodle interoperability and editor checks against fresh synthetic state."""
 
 from contextlib import ExitStack
 import hashlib
@@ -112,7 +112,12 @@ class Proxy(ThreadingHTTPServer):
 
     def observe(self, method, path, query, body, status, response_body, headers):
         if path == "/lti/launch":
-            event = ("launch", method, status, headers.get("Sec-Fetch-Site"))
+            probe = all(fragment in response_body for fragment in (
+                b"<h1>LTI launch accepted.</h1>",
+                b"Safe Exam Browser page hashes unavailable.",
+                b'href="/workspace"',
+            ))
+            event = ("launch", method, status, headers.get("Sec-Fetch-Site"), probe)
             self.events.append(event)
         if path == "/jwks.json":
             self.events.append(("keys", status))
@@ -213,20 +218,28 @@ def start_db(stack, path, name):
     root_password, moodle_password, tool_password = (secrets.token_hex(24) for _ in range(3))
     envfile = path / "postgres.env"
     envfile.write_text(f"POSTGRES_PASSWORD={root_password}\n")
-    run("docker", "run", "-d", "--name", name, "--env-file", str(envfile),
-        "-p", f"{MOODLE_HOST}::5432", PG_IMAGE, quiet=True)
+    host_network = os.environ.get("REPLDELTA_DB_HOST_NETWORK") == "1"
+    database_port = str(free_port()) if host_network else "5432"
+    if host_network:
+        network_args = ["--network", "host", PG_IMAGE,
+                        "-c", f"listen_addresses={MOODLE_HOST}", "-p", database_port]
+    else:
+        network_args = ["-p", f"{MOODLE_HOST}::5432", PG_IMAGE]
+    run("docker", "run", "-d", "--name", name, "--env-file", str(envfile), *network_args)
     stack.callback(stop_container, name)
-    port = run("docker", "port", name, "5432/tcp", capture=True).strip().rsplit(":", 1)[1]
+    port = database_port if host_network else (
+        run("docker", "port", name, "5432/tcp", capture=True).strip().rsplit(":", 1)[1]
+    )
 
     def ready():
         return subprocess.run(
-            ["docker", "exec", name, "pg_isready", "-h", MOODLE_HOST, "-U", "postgres"],
+            ["docker", "exec", name, "pg_isready", "-h", MOODLE_HOST, "-p", database_port, "-U", "postgres"],
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
         ).returncode == 0
 
     def sql(user, database, statements):
         return run(
-            "docker", "exec", "-i", name, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1",
+            "docker", "exec", "-i", name, "psql", "-p", database_port, "-XAtq", "-v", "ON_ERROR_STOP=1",
             "-U", user, database, input=statements, capture=True,
         ).strip()
 
@@ -319,6 +332,10 @@ def main():
     run("cargo", "build", "--locked", "-p", "repldelta-web", "--bin", "repldelta-web", env=env)
     run("cargo", "build", "--locked", "-p", "repldelta-web", "--example", "synthetic_ags", env=env)
 
+    report = target / f"moodle-editor-report-{secrets.token_hex(6)}"
+    report.mkdir()
+    print(f"Moodle editor evidence will be saved in {report}", flush=True)
+
     with ExitStack() as stack:
         path = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="moodle-e2e-", dir=target)))
         fixture_password = "E2e!" + secrets.token_hex(18)
@@ -346,10 +363,11 @@ def main():
         run("certutil", "-N", "-d", f"sql:{trust}", "--empty-password")
         run("certutil", "-A", "-d", f"sql:{trust}", "-n", "REPL-Delta disposable CA",
             "-t", "C,,", "-i", str(path / "ca.pem"))
-        fixture |= {"browser_home": str(browser_home), "moodle_origin": moodle.origin, "tool_origin": tool.origin}
+        fixture |= {"browser_home": str(browser_home), "moodle_origin": moodle.origin,
+                    "tool_origin": tool.origin, "editor_report": str(report)}
         fixture_file = path / "fixture.json"
         fixture_file.write_text(json.dumps(fixture))
-        for filename in ("browser.mjs", "package.json", "package-lock.json"):
+        for filename in ("browser.mjs", "editor-benchmark.mjs", "package.json", "package-lock.json"):
             shutil.copyfile(HERE / filename, path / filename)
         run("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", cwd=path)
         run("npm", "exec", "--no", "--", "playwright", "install", "chromium", cwd=path)
@@ -365,7 +383,10 @@ def main():
             "authorization_endpoint": moodle.origin + "/mod/lti/auth.php",
             "target_link_uri": tool.origin + "/lti/launch",
             "redirect_uri": tool.origin + "/lti/launch",
-            "allowed_roles": ["http://purl.imsglobal.org/vocab/lis/v2/membership#Learner"],
+            "allowed_roles": [
+                "http://purl.imsglobal.org/vocab/lis/v2/membership#Learner",
+                "http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor",
+            ],
             "jwks": platform_jwks,
             "ags": {"service_origin": moodle.origin,
                     "token_endpoint": moodle.origin + "/mod/lti/token.php"},
@@ -384,7 +405,7 @@ def main():
             run("node", "browser.mjs", str(fixture_file), stage, cwd=path, env=browser_env)
 
         browser("launch")
-        expected = ("launch", "POST", 200, "cross-site")
+        expected = ("launch", "POST", 200, "cross-site", True)
         if tool.events != [expected, expected]:
             raise RuntimeError("expected exactly two successful real cross-site LTI launches")
         print("Learner browser and both learner contexts closed before AGS delivery", flush=True)
@@ -458,6 +479,9 @@ def main():
                 raise RuntimeError("Moodle grade history did not record 40 then 95")
         print("Moodle grade history: 40 then 95 for both learners", flush=True)
         browser("gradebook")
+        browser("editor")
+        if os.environ.get("REPLDELTA_EDITOR_BENCHMARK") == "1":
+            browser("editor-benchmark")
 
 
 def interrupted(_signum, _frame):

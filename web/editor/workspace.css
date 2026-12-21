@@ -1,0 +1,197 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  line-height: 1.55;
+  color: #182523;
+  background: #f4f6f4;
+}
+
+body {
+  margin: 0;
+}
+
+.workspace,
+.publication {
+  box-sizing: border-box;
+  max-width: 88rem;
+  margin-inline: auto;
+  padding: clamp(1rem, 3vw, 2.5rem);
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(15rem, 2fr) minmax(22rem, 3fr);
+  gap: clamp(1rem, 3vw, 2rem);
+  align-items: start;
+}
+
+.problem,
+.editor,
+.publication > section {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border: 1px solid #c5d0cc;
+  border-radius: .75rem;
+  background: #fff;
+}
+
+.publication {
+  max-width: 50rem;
+}
+
+h1, h2 {
+  margin: 0 0 .85rem;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: clamp(1.65rem, 4vw, 2.25rem);
+}
+
+h2 {
+  font-size: 1.25rem;
+}
+
+.statement {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0 0 1.5rem;
+}
+
+.examples dl {
+  margin-block: 1rem 0;
+  display: grid;
+  gap: .35rem;
+}
+
+.examples dt {
+  font-size: .875rem;
+  font-weight: 650;
+}
+
+.examples dd {
+  min-width: 0;
+  margin: 0 0 .4rem;
+}
+
+pre {
+  margin: 0;
+  padding: .45rem .75rem;
+  overflow: auto;
+  border-radius: .3rem;
+  background: #edf3f1;
+}
+
+textarea,
+.cm-editor {
+  border: 1px solid #81918b;
+  border-radius: .4rem;
+  box-sizing: border-box;
+  width: 100%;
+  height: clamp(16rem, 54vh, 44rem);
+  background: #fcfdfc;
+  color: #182523;
+  font-family: ui-monospace, monospace;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+textarea {
+  display: block;
+  padding: .5rem;
+  resize: vertical;
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow: auto;
+}
+
+.cm-editor .cm-scroller {
+  font: inherit;
+  overflow: auto;
+}
+
+.cm-editor .cm-gutters {
+  color: #51635c;
+  background: #edf3f1;
+}
+
+.editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-block: .85rem 0;
+}
+
+button {
+  border: 1px solid #155948;
+  border-radius: .4rem;
+  padding: .55rem .85rem;
+  font: inherit;
+  font-weight: 650;
+  color: #fff;
+  background: #155948;
+  cursor: pointer;
+}
+
+button.secondary {
+  background: #fff;
+  color: #145343;
+}
+
+button[aria-disabled="true"],
+button:disabled {
+  opacity: .72;
+  cursor: default;
+}
+
+:focus-visible,
+.cm-editor.cm-focused {
+  outline: 3px solid #267763;
+  outline-offset: 2px;
+}
+
+.editor-shortcut,
+.draft-status {
+  margin-block: .6rem 0;
+  color: #3e5650;
+  overflow-wrap: anywhere;
+}
+
+.draft-status:empty {
+  margin: 0;
+}
+
+.publication-status {
+  padding: .6rem .9rem;
+  border-inline-start: .25rem solid #267763;
+  background: #edf3f1;
+}
+
+.visually-hidden,
+.skip-link:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link:focus {
+  position: absolute;
+  inset: .5rem auto auto .5rem;
+  padding: .35rem .6rem;
+  background: #fff;
+  color: #145343;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 45rem) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

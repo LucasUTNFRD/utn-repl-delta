@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{title}} · REPL-Delta</title>
+  <link rel="stylesheet" href="/assets/pr04/workspace.css">
+  <script type="module" src="/assets/pr04/workspace.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#source-editor">Skip to source editor</a>
+  <main class="workspace">
+    <section class="problem" aria-labelledby="exercise-title">
+      <h1 id="exercise-title">{{title}}</h1>
+      <p class="statement">{{statement}}</p>
+      <h2>Examples</h2>
+      <div class="examples">{{visible_cases}}</div>
+    </section>
+    <section class="editor" aria-labelledby="source-editor">
+      <h2 id="source-editor" tabindex="-1">Python source</h2>
+      <form method="post" action="/draft" data-draft-form>
+        <input type="hidden" name="csrf" value="{{csrf}}">
+        <input type="hidden" name="version" value="{{version}}">
+        <label class="visually-hidden" for="source">Python source</label>
+        <textarea id="source" name="source" spellcheck="false" autocapitalize="off" autocomplete="off">
+{{source}}</textarea>
+        <div data-editor-mount hidden></div>
+        <div class="editor-actions">
+          <button type="submit">Save draft</button>
+          <button type="button" class="secondary" data-editor-toggle hidden>Use plain text editor</button>
+        </div>
+        <p class="editor-shortcut" data-editor-shortcut hidden>Save with Ctrl+S or ⌘+S.</p>
+        <p class="draft-status" data-draft-status role="status">{{conflict}}</p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
